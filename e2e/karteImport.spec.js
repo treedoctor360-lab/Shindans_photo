@@ -66,3 +66,26 @@ test('記入済みのカルテを読み込むと、木と写真が入り、そ�
   expect(wb.getWorksheet('1').getImages()).toHaveLength(0);
   expect(wb.getWorksheet('2').getCell('A12').value).toBe('試験の見出し');
 });
+
+test('読み込むボタンを続けて押しても、1回分だけ読み込む（写真が増えたり欠けたりしない）', async ({ page }) => {
+  await karteFile();
+  await page.goto('./');
+  await page.setInputFiles('[data-testid=config-file]', 'test-results/karte-import-config.json');
+  await expect(page.locator('[data-testid=config-status] .ok')).toBeVisible();
+  await page.setInputFiles('[data-testid=karte-import-file]', 'test-results/karte-filled.xlsx');
+  await expect(page.locator('[data-testid=karte-import-plan]')).toBeVisible();
+  // 連打：画面の「押せない」が効く前に何回も押す
+  await page.locator('[data-testid=karte-import-run]').evaluate((b) => {
+    b.click();
+    b.click();
+    b.click();
+  });
+  await expect(page.locator('[data-testid=karte-import-result]')).toContainText('読み込んだ木：2本・写真 2枚');
+  await page.click('.tab:has-text("一覧")');
+  await expect(page.locator('[data-testid=tree-cards] .card')).toHaveCount(2);
+  // 写真：2番の2枚が1枚ずつだけ（同じ写真が重ならない）
+  await page.click('.tab:has-text("写真")');
+  await expect(page.locator('[data-testid="kp-2_full.jpeg"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="kp-2_p1.jpeg"]')).toHaveCount(1);
+  await expect(page.locator('.kp-item')).toHaveCount(2);
+});
