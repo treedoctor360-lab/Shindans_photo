@@ -50,6 +50,21 @@ test('記入済みのカルテを読み込むと、木と写真が入り、そ�
   await expect(page.locator('[data-testid=tree-cards] .card')).toHaveCount(2);
   await expect(page.locator('.view')).toContainText('2本中 2本 入力済み');
 
+  // 入力画面：写真のある2番には「カルテの写真」（全景・写真1と見出し）、写真のない1番には出さない
+  await page.locator('[data-testid=tree-cards] .card').nth(1).click();
+  await expect(page.locator('[data-testid=tree-photos]')).toBeVisible();
+  await expect(page.locator('[data-testid=tree-photo-full] img')).toBeVisible();
+  await expect(page.locator('[data-testid=tree-photo-p1]')).toContainText('試験の見出し');
+  await expect(page.locator('[data-testid=tree-photo-p2]')).toHaveCount(0);
+  await page.locator('[data-testid=tree-photo-full] button').click();
+  await expect(page.locator('[data-testid=tree-photo-big] img')).toBeVisible();
+  await page.locator('[data-testid=tree-photo-big]').click();
+  await expect(page.locator('[data-testid=tree-photo-big]')).toHaveCount(0);
+  await page.click('.tab:has-text("一覧")');
+  await page.locator('[data-testid=tree-cards] .card').nth(0).click();
+  await expect(page.locator('[data-testid=karte-view-open]')).toBeVisible();
+  await expect(page.locator('[data-testid=tree-photos]')).toHaveCount(0);
+
   // 写真：2番の札（No.2）と2枚。全景と写真1に入り、見出しもそのまま
   await page.click('.tab:has-text("写真")');
   await expect(page.locator('[data-testid=kp-tree-2] [data-testid="kp-2_full.jpeg"]')).toBeVisible();

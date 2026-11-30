@@ -7,6 +7,7 @@ import { freeNotesOf, toMeasuresV2 } from '../core/noteMeasures.js';
 import { entryIssues } from '../core/entrySheet.js';
 import NoteMeasures from './NoteMeasures.jsx';
 import KarteView from './KarteView.jsx';
+import TreePhotos from './TreePhotos.jsx';
 import MoveBox from './MoveBox.jsx';
 import SessionStamp from './SessionStamp.jsx';
 import { photoFlag, photoPlan } from '../core/photo.js';
@@ -442,6 +443,8 @@ export default function FormView({ state, update, config: cfg, toast, send }) {
         </div>
       )}
       {showKarte && <KarteView state={state} cfg={cfg} tree={t} onClose={() => setShowKarte(false)} />}
+      {/* この木のカルテの写真（「写真」のタブで当てた写真・記入済みのカルテから読み込んだ写真。見るだけ） */}
+      {cfg.karte?.photos && <TreePhotos state={state} cfg={cfg} tree={t} />}
 
       <fieldset disabled={readOnly} className="form-body">
         <div className="sec">
