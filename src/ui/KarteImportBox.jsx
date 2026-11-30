@@ -45,6 +45,7 @@ export default function KarteImportBox({ state, update, cfg, toast }) {
   const [plan, setPlan] = useState(null); // [{ file, read: [...], images: { シート名: [...] }, choices, pick, skip }]
   const [result, setResult] = useState(null);
   const books = useRef({}); // ファイル名 → 開いたブック（写真の中身を後で取り出す）
+  const running = useRef(false); // 読み込みの最中（ボタンを続けて押しても、2回目からは何もしない）
   const pc = cfg.karte?.photos;
 
   // 1. ファイルを選んだら、シートを読んで見せる
@@ -92,6 +93,9 @@ export default function KarteImportBox({ state, update, cfg, toast }) {
 
   // 2・3. 読み込む
   const run = async () => {
+    if (running.current) return; // 最中にもう一度押されたら何もしない（画面の「押せない」が効く前の連打も止める）
+    running.current = true;
+    setBusy('読み込んでいます…');
     const slots = (pc?.slots || []).map((s) => ({ ...s, r: rangeOf(s.range) }));
     const sum = { trees: 0, photos: 0, badPhotos: 0, skipped: [], check: [] };
     try {
@@ -155,6 +159,7 @@ export default function KarteImportBox({ state, update, cfg, toast }) {
     } catch (e) {
       toast(`読み込みの途中で止まりました：${e.message || e}`);
     } finally {
+      running.current = false;
       setBusy('');
     }
   };
