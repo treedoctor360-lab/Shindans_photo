@@ -14,6 +14,8 @@ import { toHalf } from '../core/text.js';
 import { activeGroup } from './ListView.jsx';
 import { readPhotoFile } from './photoFile.js';
 import TreeInfo from './PhotoTreeInfo.jsx';
+import PhotoServerBox from './PhotoServerBox.jsx';
+import { photoNeed } from '../core/photoNeed.js';
 
 const timeOf = (p) => String(p.shotAt || '').replace('T', ' ').slice(5, 16);
 
@@ -231,10 +233,12 @@ export default function PhotoView({ state, config: cfg, toast }) {
           />
         </label>
         <p className="hint">
-          この路線の写真を入れると、撮った順に並びます。写真は小さくしてこの端末の中に置きます（元のファイルはそのまま。サーバーには送りません）。
+          この路線の写真を入れると、撮った順に並びます。写真は小さくしてこの端末の中に置きます（元のファイルはそのまま）。サーバーには、下の「写真をサーバーに置く」を押したときだけ、カルテの枠に選んだ写真をさらに小さくして置きます（ほかの端末で見る用）。
           {loaded === group && ` 今 ${photos.length}枚。`}
         </p>
       </div>
+
+      <PhotoServerBox state={state} cfg={cfg} group={group} hasLocal={photos.length > 0} toast={toast} />
 
       {photos.length > 0 && (
         <div className="sec">
@@ -322,6 +326,14 @@ export default function PhotoView({ state, config: cfg, toast }) {
                       <span className="hint">
                         {cur.filter((x) => x.photo).map((x) => x.slot.label).join('・') || '写真なし'}
                       </span>
+                      {t && (() => {
+                        const miss = photoNeed(t.tree, cfg, cur).missing;
+                        return miss.length ? (
+                          <span className="kp-miss" data-testid={`kp-miss-${t.treeNo}`}>
+                            足りない：{miss.join('・')}
+                          </span>
+                        ) : null;
+                      })()}
                       {s.treeKey && (
                         <button
                           type="button"

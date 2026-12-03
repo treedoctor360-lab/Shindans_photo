@@ -2,34 +2,7 @@
 //  （架空の様式・架空の木・塗りつぶしただけの絵。カルテはアプリの書き出しで作る）
 import { expect, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import fs from 'node:fs';
-import { files, png } from './officeFiles.js';
-import { blankTree } from '../src/core/tree.js';
-import { photoCaptionKey, simpleKarteRecord } from '../src/core/simpleKarte.js';
-import { exportKarte } from '../src/excel/karteExport.js';
-import { addKartePhotos } from '../src/excel/kartePhotos.js';
-import { makeSimpleKarteTemplate } from '../test/helpers/makeSimpleKarte.js';
-
-async function karteFile() {
-  await files();
-  const cfg = JSON.parse(fs.readFileSync('test-results/office-config.json', 'utf8'));
-  // 路線番号の欄と、路線の一覧（架空）を足す
-  cfg.karte.sheets[0].cells.push({ cell: 'D3', key: 'routeNo' });
-  cfg.addGroups.fields.push({ key: 'routeNo', label: '路線番号' });
-  cfg.addGroups.presets = [{ label: '試験の並木通り(テ9)', values: { routeName: '試験の並木通り(テ9)', routeNo: 'テ9' }, tree: { species: 'テストノキ' } }];
-  fs.writeFileSync('test-results/karte-import-config.json', JSON.stringify(cfg));
-  const base = { siteType: 'street', routeName: '試験の並木通り(テ9)', routeNo: 'テ9', species: 'テストノキ', done: true, date: '2099-11-10', measuresV: 2, measures: [] };
-  const v = JSON.parse(fs.readFileSync('test/fixtures/sample-config.json', 'utf8'));
-  const trees = [
-    blankTree({ ...base, id: 'a', treeNo: '1', girths: ['0.9'], lean: '無', decay: '無', notes: '枝の偏りが見られる。', initialNeeded: v.initial.no }),
-    blankTree({ ...base, id: 'b', treeNo: '2', girths: ['1.1'], lean: '有', decay: '有', initialNeeded: v.initial.yes }),
-  ];
-  const recs = trees.map((t) => simpleKarteRecord(t, cfg));
-  recs[1][photoCaptionKey(1)] = '試験の見出し';
-  const r = await exportKarte(await makeSimpleKarteTemplate(), recs, cfg, cfg.karte, { submit: true });
-  const p = await addKartePhotos(r.buffer, [{ sheet: '2', pics: [{ slot: 'full', data: png(30, 40, [20, 140, 60]), w: 30, h: 40 }, { slot: 'p1', data: png(40, 30, [150, 90, 30]), w: 40, h: 30 }] }], cfg.karte.photos);
-  fs.writeFileSync('test-results/karte-filled.xlsx', Buffer.from(p.buffer));
-}
+import { karteFile } from './karteFiles.js';
 
 test('記入済みのカルテを読み込むと、木と写真が入り、そのままカルテを出し直せる', async ({ page }) => {
   await karteFile();

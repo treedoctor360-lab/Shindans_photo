@@ -16,6 +16,7 @@ import { matchTree } from '../core/search.js';
 import InitialPrompt, { openInitialWith } from './InitialPrompt.jsx';
 import RedateBox from './RedateBox.jsx';
 import KarteView from './KarteView.jsx';
+import { usePhotoMissing } from './usePhotoMissing.js';
 
 const NO_AREA = '本区画';
 
@@ -46,6 +47,7 @@ const REVIEW_FILTERS = [
 export default function ListView({ state, update, config: cfg, send, toast }) {
   const [askBulk, setAskBulk] = useState(false);
   const [karteAll, setKarteAll] = useState(false); // カルテでまとめて見る
+  const photoMiss = usePhotoMissing(state, cfg); // カルテの写真が足りない木（目安）
   const prevIndex = usePrevIndex();
   // 台帳がなくても、設定でまとまりを足せるなら、ここから始められる
   if (cfg?.addGroups && !state.trees.length) {
@@ -78,7 +80,11 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
   const areas = [...new Set(all.map((t) => t.area || NO_AREA))];
   const area = areas.includes(state.area) ? state.area : '';
   const stuck = all.filter(isEntryStuck); // 入力表から読み込んで、入力中のまま止まっている木
-  const filter = (state.listFilter === 'deleted' && !deleted.length) || (state.listFilter === 'entry' && !stuck.length) ? 'all' : state.listFilter || 'all';
+  const photoShort = photoMiss.any ? all.filter((t) => photoMiss.ids.has(t.id)) : []; // カルテの写真が足りない木（目安）
+  const filter =
+    (state.listFilter === 'deleted' && !deleted.length) || (state.listFilter === 'entry' && !stuck.length) || (state.listFilter === 'photo' && !photoMiss.any)
+      ? 'all'
+      : state.listFilter || 'all';
   const inArea = (t) => !area || (t.area || NO_AREA) === area;
   const rsOf = (t) => (t.conflict ? 'conflict' : reviewState(t, state, cfg));
   // 確認の段階での絞り込みは、木と、その木の詳しい診断の記録のどちらかが当てはまれば出す
@@ -102,6 +108,7 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
         filter === 'all' ||
         (filter === 'todo' && !t.done) ||
         (filter === 'entry' && isEntryStuck(t)) ||
+        (filter === 'photo' && photoMiss.ids.has(t.id)) ||
         (filter === 'wait' && treeState(t, cfg) === 'wait') ||
         rsHas(t, filter),
     );
@@ -240,6 +247,7 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
             ['todo', '未入力'],
             ['wait', waitLabel],
             ...(stuck.length ? [['entry', `入力表で止まった木（${stuck.length}）`]] : []),
+            ...(photoMiss.any ? [['photo', `写真が足りない木（${photoShort.length}）`]] : []),
             ...(deleted.length ? [['deleted', `削除した木（${deleted.length}）`]] : []),
           ].map(([k, l]) => (
             <button key={k} type="button" className={`chip${filter === k ? ' on' : ''}`} onClick={() => set({ listFilter: k })} data-filter={k}>
@@ -331,6 +339,11 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
                 {isEntryStuck(t) && (
                   <span className="tag w" data-testid="card-entry-stuck">
                     入力表で止まった木
+                  </span>
+                )}
+                {photoMiss.ids.has(t.id) && (
+                  <span className="tag w" data-testid="card-photo-short">
+                    写真不足
                   </span>
                 )}
                 {t.appBackup && <span className="tag w">アプリ入力の控えあり</span>}
