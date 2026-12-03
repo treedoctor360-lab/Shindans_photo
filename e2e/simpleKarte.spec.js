@@ -80,3 +80,40 @@ test('入力画面の「カルテで見る」で、入力中の内容をカル�
   await page.click('[data-testid=kv-close]');
   await expect(kv).toHaveCount(0);
 });
+
+test('一覧の「カルテでまとめて見る」で、一覧に出ている木のカルテを縦に並べて見られる（絞り込みに従う）', async ({ page }) => {
+  await files();
+  await page.goto('./');
+  await page.setInputFiles('[data-testid=config-file]', 'test-results/simple-karte-config.json');
+  await expect(page.locator('[data-testid=config-status] .ok')).toBeVisible();
+  await page.setInputFiles('[data-testid=karte-template-file]', 'test-results/simple-karte-template.xlsx');
+  await expect(page.locator('[data-testid=karte-template-status] .ok')).toBeVisible();
+  await page.click('.tab:has-text("一覧")');
+  await page.fill('#ag-routeName', '試験の新しい通り');
+  await page.click('[data-testid=add-group-submit]');
+  await page.fill('#f-species', 'テストノキ');
+  await page.click('[data-group=decay] [data-v="有"]');
+  await page.click('.tab:has-text("一覧")');
+  // 2本目を足す（樹種は別）
+  await page.locator('[data-testid=tree-cards] .card').first().click();
+  await page.click('text=この木の次に木を追加');
+  await page.fill('#f-species', 'ベツノキ');
+  await page.click('.tab:has-text("一覧")');
+  await expect(page.locator('[data-testid=tree-cards] .card')).toHaveCount(2);
+
+  await page.click('[data-testid=karte-view-all]');
+  const kv = page.locator('[data-testid=karte-view]');
+  await expect(kv).toContainText('カルテ（見るだけ・2本）');
+  await expect(kv.locator('[data-testid=kv-item]')).toHaveCount(2);
+  await expect(kv.locator('[data-testid=kv-item]').nth(0).locator('[data-cell="4:3"]')).toHaveText('テストノキ');
+  await expect(kv.locator('[data-testid=kv-item]').nth(0).locator('[data-cell="8:3"]')).toHaveText('□無  ■有');
+  await expect(kv.locator('[data-testid=kv-item]').nth(1).locator('[data-cell="4:3"]')).toHaveText('ベツノキ');
+  await expect(kv.locator('[data-kv-sheet]')).toHaveCount(0); // シートを切り替えるボタンは出さない（縦に並べる）
+  await page.click('[data-testid=kv-close]');
+  await expect(kv).toHaveCount(0);
+
+  // 絞り込み（未入力）に従う：1本だけ
+  await page.click('[data-filter=todo]');
+  const n = await page.locator('[data-testid=tree-cards] .card').count();
+  await expect(page.locator('[data-testid=karte-view-all]')).toContainText(`（${n}本）`);
+});

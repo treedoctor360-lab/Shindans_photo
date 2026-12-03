@@ -3,6 +3,7 @@
 //  入力中の記録でも、今の入力内容で作る。図形・画像は出ない
 //  embed：画面の中の枠に出す（写真の画面の横の欄。閉じるボタンは出さない）
 //  tree を渡すと簡易診断のカルテ（設定 karte。提出用の様式）で作る（rec・form は使わない）
+//  trees（木の並び）を渡すと、その木すべての簡易診断のカルテを作り、上から順に並べてスクロールで見る（一覧の「カルテでまとめて見る」）
 import { useEffect, useRef, useState } from 'react';
 import { exportKarte } from '../excel/karteExport.js';
 import { bookView } from '../excel/sheetView.js';
@@ -10,7 +11,38 @@ import { karteRecords } from '../store/initial.js';
 import { simpleKarteRecord } from '../core/simpleKarte.js';
 import { loadKarteTemplateFile } from '../store/state.js';
 
-export default function KarteView({ state, cfg, rec, form, tree = null, embed = false, onClose }) {
+// シート1枚を表にする
+function Sheet({ view }) {
+  return (
+    <table className="kv-t" style={{ width: view.width }} data-testid="kv-table">
+      <colgroup>
+        {view.cols.map((w, i) => (
+          <col key={i} style={{ width: w }} />
+        ))}
+      </colgroup>
+      <tbody>
+        {view.rows.map((r) => (
+          <tr key={r.key} style={{ height: r.height }}>
+            {r.cells.map((c) => (
+              <td
+                key={c.key}
+                rowSpan={c.rowSpan > 1 ? c.rowSpan : undefined}
+                colSpan={c.colSpan > 1 ? c.colSpan : undefined}
+                style={c.spill ? { ...c.style, overflow: 'visible' } : c.style}
+                data-cell={c.key}
+              >
+                {/* 右の空いたセルまではみ出して見せる（Excel と同じ） */}
+                {c.spill ? <div className="kv-spill" style={{ width: c.spill - 4 }}>{c.text}</div> : c.text}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function KarteView({ state, cfg, rec, form, tree = null, trees = null, embed = false, onClose }) {
   const [views, setViews] = useState(null); // [{ name, form, width, cols, rows }]
   const [error, setError] = useState('');
   const [notes, setNotes] = useState([]); // 収まらなかった欄など
@@ -25,7 +57,9 @@ export default function KarteView({ state, cfg, rec, form, tree = null, embed = 
       try {
         const file = await loadKarteTemplateFile();
         if (!file) throw new Error('この端末にカルテの様式がありません。設定の「カルテの様式」で読み込むか、「サーバーから受け取る」で受け取ってください');
-        const r = tree
+        const r = trees
+          ? await exportKarte(file.buffer.slice(0), trees.map((t) => simpleKarteRecord(t, cfg)), cfg, cfg.karte, { submit: true })
+          : tree
           ? await exportKarte(file.buffer.slice(0), [simpleKarteRecord(tree, cfg)], cfg, cfg.karte, { submit: true })
           : await exportKarte(file.buffer.slice(0), karteRecords(state, [rec], cfg), cfg);
         if (r.errors.length) throw new Error(`カルテを作れませんでした：${r.errors[0]}`);
@@ -36,7 +70,7 @@ export default function KarteView({ state, cfg, rec, form, tree = null, embed = 
         if (!alive) return;
         setViews(vs.map((v, i) => ({ ...v, form: forms[i] })));
         setAt(Math.max(0, forms.indexOf(form)));
-        setNotes(r.stats.tooLong.map((x) => `${x.cell} の文が枠に収まりません`));
+        setNotes(r.stats.tooLong.map((x) => `${trees ? `${x.sheet} の ` : ''}${x.cell} の文が枠に収まりません`));
       } catch (e) {
         if (alive) setError(e.message || 'カルテを作れませんでした');
       }
@@ -63,8 +97,8 @@ export default function KarteView({ state, cfg, rec, form, tree = null, embed = 
   return (
     <div className={embed ? 'kv kv-embed' : 'kv'} role={embed ? undefined : 'dialog'} aria-label="カルテで見る" data-testid="karte-view">
       <div className="kv-bar">
-        <b>{tree ? 'カルテ（見るだけ）' : 'カルテ（確認用）'}</b>
-        {views && views.length > 1 && (
+        <b>{trees ? `カルテ（見るだけ・${trees.length}本）` : tree ? 'カルテ（見るだけ）' : 'カルテ（確認用）'}</b>
+        {!trees && views && views.length > 1 && (
           <span className="kv-tabs">
             {views.map((v, i) => (
               <button key={v.name} type="button" className={`btn${i === at ? ' fill' : ''}`} onClick={() => setAt(i)} data-kv-sheet={v.name}>
@@ -98,35 +132,23 @@ export default function KarteView({ state, cfg, rec, form, tree = null, embed = 
             {notes.join('・')}
           </div>
         )}
-        {view && (
-          <div className="kv-page" style={{ zoom: scale }}>
-            <table className="kv-t" style={{ width: view.width }} data-testid="kv-table">
-              <colgroup>
-                {view.cols.map((w, i) => (
-                  <col key={i} style={{ width: w }} />
-                ))}
-              </colgroup>
-              <tbody>
-                {view.rows.map((r) => (
-                  <tr key={r.key} style={{ height: r.height }}>
-                    {r.cells.map((c) => (
-                      <td
-                        key={c.key}
-                        rowSpan={c.rowSpan > 1 ? c.rowSpan : undefined}
-                        colSpan={c.colSpan > 1 ? c.colSpan : undefined}
-                        style={c.spill ? { ...c.style, overflow: 'visible' } : c.style}
-                        data-cell={c.key}
-                      >
-                        {/* 右の空いたセルまではみ出して見せる（Excel と同じ） */}
-                        {c.spill ? <div className="kv-spill" style={{ width: c.spill - 4 }}>{c.text}</div> : c.text}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {trees
+          ? (views || []).map((v, i) => (
+              <div key={v.name} className="kv-item" data-testid="kv-item">
+                <div className="kv-head">
+                  {v.name}
+                  {trees[i]?.species ? `　${trees[i].species}` : ''}
+                </div>
+                <div className="kv-page" style={{ zoom: scale }}>
+                  <Sheet view={v} />
+                </div>
+              </div>
+            ))
+          : view && (
+              <div className="kv-page" style={{ zoom: scale }}>
+                <Sheet view={view} />
+              </div>
+            )}
         <p className="hint">
           {embed ? '見るだけです。図形・画像は出ません。' : '見るだけの画面です。直すときは閉じて入力画面で直し、もう一度開いてください。図形・画像は出ません。'}
         </p>

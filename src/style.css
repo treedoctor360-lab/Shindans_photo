@@ -498,3 +498,6 @@ fieldset.form-body:disabled button:not(.seg-b):not(.chip){opacity:.3}
 .photo-big{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;cursor:zoom-out}
 .photo-big img{max-width:100%;max-height:calc(100dvh - 64px);object-fit:contain}
 .photo-big-cap{color:#fff;font-size:14px}
+/* カルテでまとめて見る（一覧から）：木ごとに見出しを付けて縦に並べる。画面の外の木は描くのを後回しにする */
+.kv-item{margin-bottom:16px;content-visibility:auto;contain-intrinsic-size:auto 900px}
+.kv-head{font-weight:700;margin:4px 0}
