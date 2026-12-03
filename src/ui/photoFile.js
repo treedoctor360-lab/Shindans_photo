@@ -78,3 +78,13 @@ export async function readPhotoFile(file, { maxPx = 1000, thumbPx = 240 } = {}) 
     bmp.close?.();
   }
 }
+
+// 小さくした JPEG（取り込んだ写真の中身）を、さらに長い辺 max px に小さくする（サーバーに置く見る用の写真）。返す形：ArrayBuffer
+export async function shrinkJpeg(buffer, max = 480, quality = 0.75) {
+  const bmp = await createImageBitmap(new Blob([buffer], { type: 'image/jpeg' }));
+  try {
+    return (await toJpeg(bmp, max, quality)).data;
+  } finally {
+    bmp.close?.();
+  }
+}

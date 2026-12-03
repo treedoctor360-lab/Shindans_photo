@@ -501,3 +501,5 @@ fieldset.form-body:disabled button:not(.seg-b):not(.chip){opacity:.3}
 /* カルテでまとめて見る（一覧から）：木ごとに見出しを付けて縦に並べる。画面の外の木は描くのを後回しにする */
 .kv-item{margin-bottom:16px;content-visibility:auto;contain-intrinsic-size:auto 900px}
 .kv-head{font-weight:700;margin:4px 0}
+/* 写真の画面：木ごとの足りない写真（目安） */
+.kp-miss{font-size:12px;color:var(--danger);font-weight:700}

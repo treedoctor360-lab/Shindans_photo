@@ -7,6 +7,7 @@ import { applyLedger, importInitialBook, loadConfigText, readKarteTemplateFile, 
 import { karteConfs } from '../excel/karteExport.js';
 import { callServer, getFile, putFile } from '../store/sync.js';
 import { getPreviousIndex, getPreviousPhotos, loadIndex, putPrevious } from '../store/previous.js';
+import { getPhotoView } from '../store/kphotoView.js';
 import { todayYmd } from './SettingsView.jsx';
 
 export default function ServerSection({ state, update, config, setConfig, toast }) {
@@ -118,6 +119,11 @@ export default function ServerSection({ state, update, config, setConfig, toast 
       }
       const nPrev = await getPreviousIndex(sv);
       if (nPrev) got.push(`前回の調査（${nPrev}本）`);
+      // カルテの写真（見る用の小さい写真。サーバーが古くて受け付けなければ受け取らない）
+      if (cfg?.karte?.photos) {
+        const pv = await getPhotoView(sv).catch(() => null);
+        if (pv?.photos) got.push(`カルテの写真（${pv.groups}路線・${pv.photos}枚）`);
+      }
       toast(got.length ? `受け取りました：${got.join('・')}` : 'サーバーにはまだ何も置かれていません');
     });
 
@@ -191,7 +197,7 @@ export default function ServerSection({ state, update, config, setConfig, toast 
         {busy === '接続の確認' ? '確認中…' : '接続を確認する'}
       </button>
       <button type="button" className="btn big" disabled={!ready || !!busy} onClick={onGet} data-testid="server-get">
-        {busy === 'サーバーから受け取る' ? '受け取り中…' : 'サーバーから設定・原本・台帳・前回の調査を受け取る'}
+        {busy === 'サーバーから受け取る' ? '受け取り中…' : 'サーバーから設定・原本・台帳・前回の調査・写真を受け取る'}
       </button>
       {office &&
         (askPut ? (
