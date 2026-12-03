@@ -15,6 +15,7 @@ import { usePrevIndex } from './usePrevious.js';
 import { matchTree } from '../core/search.js';
 import InitialPrompt, { openInitialWith } from './InitialPrompt.jsx';
 import RedateBox from './RedateBox.jsx';
+import KarteView from './KarteView.jsx';
 
 const NO_AREA = '本区画';
 
@@ -44,6 +45,7 @@ const REVIEW_FILTERS = [
 
 export default function ListView({ state, update, config: cfg, send, toast }) {
   const [askBulk, setAskBulk] = useState(false);
+  const [karteAll, setKarteAll] = useState(false); // カルテでまとめて見る
   const prevIndex = usePrevIndex();
   // 台帳がなくても、設定でまとまりを足せるなら、ここから始められる
   if (cfg?.addGroups && !state.trees.length) {
@@ -105,6 +107,8 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
     );
   const hereHits = searching ? all.filter((t) => matchTree(t, query)) : [];
   const list = scopeAll ? [...hereHits, ...elsewhere] : searching ? hereHits : filtered;
+  // カルテでまとめて見る（設定 karte があるとき）：いま一覧に出ている木（削除した木を除く）のカルテを縦に並べる
+  const karteTrees = cfg.karte ? list.filter((t) => !t.deleted) : [];
   const useReview = !!state.server?.url;
   const role = state.user?.role || 'surveyor';
   const bulk = role === 'office' ? confirmable(all.filter(inArea), state, cfg) : [];
@@ -274,6 +278,13 @@ export default function ListView({ state, update, config: cfg, send, toast }) {
             付箋のない提出済みの{bulkText}をまとめて確定
           </button>
         ))}
+
+      {karteTrees.length > 0 && (
+        <button type="button" className="btn" onClick={() => setKarteAll(true)} data-testid="karte-view-all">
+          カルテでまとめて見る（{karteTrees.length}本）
+        </button>
+      )}
+      {karteAll && <KarteView state={state} cfg={cfg} trees={karteTrees} onClose={() => setKarteAll(false)} />}
 
       <div className="cards" data-testid="tree-cards">
         {list.map((t) => {
