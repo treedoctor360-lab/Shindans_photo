@@ -4,7 +4,7 @@
 //  embed：画面の中の枠に出す（写真の画面の横の欄。閉じるボタンは出さない）
 //  tree を渡すと簡易診断のカルテ（設定 karte。提出用の様式）で作る（rec・form は使わない）
 //  trees（木の並び）を渡すと、その木すべての簡易診断のカルテを作り、上から順に並べてスクロールで見る（一覧の「カルテでまとめて見る」）
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { exportKarte } from '../excel/karteExport.js';
 import { bookView } from '../excel/sheetView.js';
 import { karteRecords } from '../store/initial.js';
@@ -39,6 +39,32 @@ function Sheet({ view }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+// 表を scale 倍の大きさで見せる
+//  CSS の zoom は iPhone（Safari）で、小さくしたときに文字だけが大きく直され（文字の自動拡大）、
+//  罫線が消えることがあるので使わない。表は元の大きさのまま置き、見た目だけを transform で縮める。
+//  transform は場所を取る大きさを変えないので、外の枠に縮めた後の幅・高さを入れる
+function Page({ view, scale }) {
+  const inner = useRef(null);
+  const [h, setH] = useState(0); // 表の元の高さ（px）
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return undefined;
+    const measure = () => setH(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+  return (
+    <div className="kv-page" style={{ width: view.width * scale, height: h ? h * scale : undefined }} data-testid="kv-page">
+      <div className="kv-scale" ref={inner} style={{ width: view.width, transform: `scale(${scale})` }}>
+        <Sheet view={view} />
+      </div>
+    </div>
   );
 }
 
@@ -139,15 +165,11 @@ export default function KarteView({ state, cfg, rec, form, tree = null, trees = 
                   {v.name}
                   {trees[i]?.species ? `　${trees[i].species}` : ''}
                 </div>
-                <div className="kv-page" style={{ zoom: scale }}>
-                  <Sheet view={v} />
-                </div>
+                <Page view={v} scale={scale} />
               </div>
             ))
           : view && (
-              <div className="kv-page" style={{ zoom: scale }}>
-                <Sheet view={view} />
-              </div>
+              <Page view={view} scale={scale} />
             )}
         <p className="hint">
           {embed ? '見るだけです。図形・画像は出ません。' : '見るだけの画面です。直すときは閉じて入力画面で直し、もう一度開いてください。図形・画像は出ません。'}
