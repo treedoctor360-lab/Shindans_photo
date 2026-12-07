@@ -117,3 +117,41 @@ test('一覧の「カルテでまとめて見る」で、一覧に出ている�
   const n = await page.locator('[data-testid=tree-cards] .card').count();
   await expect(page.locator('[data-testid=karte-view-all]')).toContainText(`（${n}本）`);
 });
+
+test('「カルテで見る」は CSS の zoom を使わず、表を元の大きさのまま見た目だけ縮める（iPhone で文字だけ大きくなり罫線が消えたため）', async ({ page }) => {
+  await files();
+  await page.goto('./');
+  await page.setInputFiles('[data-testid=config-file]', 'test-results/simple-karte-config.json');
+  await expect(page.locator('[data-testid=config-status] .ok')).toBeVisible();
+  await page.setInputFiles('[data-testid=karte-template-file]', 'test-results/simple-karte-template.xlsx');
+  await expect(page.locator('[data-testid=karte-template-status] .ok')).toBeVisible();
+  await page.click('.tab:has-text("一覧")');
+  await page.fill('#ag-routeName', '試験の新しい通り');
+  await page.click('[data-testid=add-group-submit]');
+  await page.fill('#f-species', 'テストノキ');
+  await page.click('[data-testid=karte-view-open]');
+  const kv = page.locator('[data-testid=karte-view]');
+  await expect(kv.locator('[data-cell="4:3"]')).toHaveText('テストノキ');
+  // 小さくする（50% 前後まで）
+  for (let i = 0; i < 4; i++) await kv.locator('[aria-label="小さく"]').click();
+  const m = await page.evaluate(() => {
+    const pageEl = document.querySelector('[data-testid=kv-page]');
+    const table = document.querySelector('[data-testid=kv-table]');
+    const scaleText = document.querySelector('[data-testid=kv-fit]').textContent;
+    return {
+      zoom: [...document.querySelectorAll('.kv *')].some((el) => el.style.zoom),
+      scale: parseInt(scaleText, 10) / 100,
+      layoutW: table.offsetWidth, // 元の大きさ
+      shownW: table.getBoundingClientRect().width, // 見た目
+      pageW: pageEl.getBoundingClientRect().width,
+      pageH: pageEl.getBoundingClientRect().height,
+      shownH: table.getBoundingClientRect().height,
+      adjust: getComputedStyle(document.querySelector('.kv')).webkitTextSizeAdjust,
+    };
+  });
+  expect(m.zoom).toBe(false);
+  expect(Math.abs(m.shownW - m.layoutW * m.scale)).toBeLessThan(2);
+  expect(Math.abs(m.pageW - m.shownW)).toBeLessThan(2); // 外の枠は縮めた後の大きさ（余白が残らない）
+  expect(Math.abs(m.pageH - m.shownH)).toBeLessThan(3);
+  expect(m.adjust).toBe('100%'); // 文字の自動拡大をしない
+});

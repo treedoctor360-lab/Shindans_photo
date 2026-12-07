@@ -390,13 +390,14 @@ fieldset.form-body:disabled button:not(.seg-b):not(.chip){opacity:.3}
 }
 
 /* カルテで見る（確認用カルテを画面に出す。見るだけ） */
-.kv{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.kv{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .kv-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:var(--surface);border-bottom:1px solid var(--line)}
 .kv-bar>b{margin-right:auto}
 .kv-tabs,.kv-zoom{display:flex;gap:4px}
 .kv-bar .btn{min-height:36px;padding:4px 10px}
 .kv-body{flex:1;overflow:auto;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
-.kv-page{display:inline-block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.kv-page{display:inline-block;vertical-align:top;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.kv-scale{transform-origin:0 0}
 .kv-t{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font-family:"游ゴシック","Yu Gothic","Hiragino Sans","Meiryo",sans-serif;font-size:11pt;white-space:normal}
 .kv-t td{padding:0 2px;overflow:hidden;line-height:1.15;border:0}
 .kv .hint{margin-top:8px}
