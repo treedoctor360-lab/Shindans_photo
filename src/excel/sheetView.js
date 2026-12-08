@@ -187,14 +187,48 @@ export function sheetView(ws, borders = null) {
   return { name: ws.name, width: cols.reduce((a, b) => a + b, 0), cols, rows };
 }
 
-// セルの見えている文字（式は計算の結果、日付は書式どおりに出せないので年/月/日）
+// 数を、セルの表示形式（Excel の書式記号）どおりの文字にする
+//  扱うのは小数点以下の桁（例 0.0 → 6.0）・3桁ごとの「,」・"…" で囲んだ文字だけ。
+//  ほかの形（日付・%・条件つきなど）は読めないので null を返し、数をそのまま出す
+export function formatNumber(n, fmt) {
+  if (typeof n !== 'number' || !Number.isFinite(n) || !fmt || /^general$/i.test(fmt)) return null;
+  let sec = String(fmt).split(';')[0]; // 正の数の形（負・0 の形は使わない）
+  if (n < 0 && String(fmt).includes(';')) return null;
+  const quoted = [];
+  sec = sec.replace(/"([^"]*)"/g, (_, t) => `\u0000${quoted.push(t) - 1}\u0000`);
+  if (/[%ymdhsYMDHSE@\[*_?]/.test(sec.replace(/\u0000\d+\u0000/g, ''))) return null;
+  const m = sec.match(/[#0,]*0[#0,]*(?:\.([0#]+))?|[#,]+(?:\.([0#]+))?/);
+  if (!m) return null;
+  const dec = m[1] ?? m[2] ?? '';
+  const must = (dec.match(/0/g) || []).length; // 必ず出す桁
+  // 四捨五入は Excel と同じく 15 桁で丸めてから（5.55 を 5.5 にしない）
+  const p = 10 ** dec.length;
+  let s = (Math.round(Number((Math.abs(n) * p).toPrecision(15))) / p).toFixed(dec.length);
+  if (dec.length > must) s = s.replace(new RegExp(`0{1,${dec.length - must}}$`), '').replace(/\.$/, '');
+  if (m[0].includes(',')) s = s.replace(/^(\d+)/, (d) => d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  if (n < 0) s = '-' + s;
+  const out = sec.slice(0, m.index) + s + sec.slice(m.index + m[0].length);
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => quoted[Number(i)]).replace(/\\(.)/g, '$1');
+}
+
+// セルの見えている文字（式は計算の結果、日付は書式どおりに出せないので年/月/日。数は表示形式の桁で）
 function textOf(cell) {
   const v = cell.value;
   if (v == null) return '';
   if (v instanceof Date) return `${v.getFullYear()}/${v.getMonth() + 1}/${v.getDate()}`;
+  if (typeof v === 'number') {
+    const f = formatNumber(v, cell.numFmt);
+    if (f != null) return f;
+  }
   if (typeof v === 'object') {
     if (Array.isArray(v.richText)) return v.richText.map((r) => r.text).join('');
-    if ('result' in v) return v.result == null ? '' : v.result instanceof Date ? textOf({ value: v.result }) : String(v.result);
+    if ('result' in v) {
+      if (typeof v.result === 'number') {
+        const f = formatNumber(v.result, cell.numFmt);
+        if (f != null) return f;
+      }
+      return v.result == null ? '' : v.result instanceof Date ? textOf({ value: v.result }) : String(v.result);
+    }
     if ('text' in v) return String(v.text);
     if ('error' in v) return String(v.error);
   }

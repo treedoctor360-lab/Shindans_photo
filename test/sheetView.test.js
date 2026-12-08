@@ -95,3 +95,32 @@ describe('確認用カルテを画面に出す', () => {
     expect(texts).toContain('2本、地上3m');
   });
 });
+
+describe('数の表示形式', () => {
+  it('セルの表示形式の桁で出す（例 枝張り 6 → 6.0）', async () => {
+    const { formatNumber } = await import('../src/excel/sheetView.js');
+    expect(formatNumber(6, '0.0')).toBe('6.0');
+    expect(formatNumber(5.55, '0.0')).toBe('5.6'); // Excel と同じ四捨五入
+    expect(formatNumber(0.8, '0.00')).toBe('0.80');
+    expect(formatNumber(1234.5, '#,##0.0')).toBe('1,234.5');
+    expect(formatNumber(0.84, '0.00" m"')).toBe('0.84 m');
+    expect(formatNumber(6.25, '0.0#')).toBe('6.25');
+    expect(formatNumber(6, '0.0#')).toBe('6.0');
+    // 読めない形は数のまま
+    expect(formatNumber(6, 'General')).toBeNull();
+    expect(formatNumber(0.5, '0%')).toBeNull();
+    expect(formatNumber(6, 'yyyy/m/d')).toBeNull();
+  });
+  it('画面のカルテ：表示形式 0.0 のセルの 6 は「6.0」と出る', () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('s');
+    ws.getCell('A1').value = 6;
+    ws.getCell('A1').numFmt = '0.0';
+    ws.getCell('B1').value = { formula: 'A1*2', result: 12 };
+    ws.getCell('B1').numFmt = '0.00';
+    ws.getCell('C1').value = 7;
+    const v = sheetView(ws, new Map());
+    const texts = v.rows[0].cells.map((c) => c.text);
+    expect(texts).toEqual(['6.0', '12.00', '7']);
+  });
+});
