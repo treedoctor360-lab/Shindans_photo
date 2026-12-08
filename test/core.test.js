@@ -257,3 +257,35 @@ describe('番号の並びをまとめる（ファイル名用）', () => {
     expect(numberRanges([])).toBe('');
   });
 });
+
+describe('有のとき入れる項目のボタン（details の chips・chipsJoin）', () => {
+  it('chipsJoin がなければ1つだけ選ぶ（今までどおり）', async () => {
+    const { detailChipOn, toggleDetailChip } = await import('../src/core/notes.js');
+    expect(toggleDetailChip('', '剪定')).toBe('剪定');
+    expect(toggleDetailChip('剪定', '支柱撤去')).toBe('支柱撤去');
+    expect(toggleDetailChip('剪定', '剪定')).toBe('');
+    expect(detailChipOn('剪定', '剪定')).toBe(true);
+  });
+  it('chipsJoin があればいくつでも選べ、押した順につなぐ。手で書いた言葉は残す', async () => {
+    const { detailChipOn, toggleDetailChip } = await import('../src/core/notes.js');
+    let v = toggleDetailChip('', '剪定', '・');
+    v = toggleDetailChip(v, '支柱撤去', '・');
+    expect(v).toBe('剪定・支柱撤去');
+    expect(detailChipOn(v, '剪定', '・')).toBe(true);
+    expect(detailChipOn(v, '支柱撤去', '・')).toBe(true);
+    expect(toggleDetailChip(v, '剪定', '・')).toBe('支柱撤去');
+    expect(toggleDetailChip('架線の確認・剪定', '支柱撤去', '・')).toBe('架線の確認・剪定・支柱撤去');
+    expect(detailChipOn('剪定する', '剪定', '・')).toBe(false); // 言葉の一部だけでは選んだことにしない
+  });
+  it('chipsJoin が文字でなければ設定の誤り', async () => {
+    const { validateConfig } = await import('../src/core/config.js');
+    const fs = await import('node:fs');
+    const cfg = JSON.parse(fs.readFileSync('test/fixtures/sample-config.json', 'utf8'));
+    const i = cfg.details.findIndex((d) => d.chips);
+    expect(i).toBeGreaterThanOrEqual(0);
+    cfg.details[i].chipsJoin = 3;
+    expect(validateConfig(cfg).errors.some((e) => e.includes('chipsJoin'))).toBe(true);
+    cfg.details[i].chipsJoin = '・';
+    expect(validateConfig(cfg).errors).toEqual([]);
+  });
+});
