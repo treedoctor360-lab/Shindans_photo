@@ -56,7 +56,7 @@
 | 項目 | 内容 |
 |---|---|
 | `version` | 設定の版（`src/core/config.js` の `CONFIG_VERSION` と一致させる） |
-| `options` / `checks` / `details` | 選択肢・点検項目・「有」のとき追加で入れる項目（`numeric` で数字のキーボード） |
+| `options` / `checks` / `details` | 選択肢・点検項目・「有」のとき追加で入れる項目（`numeric` で数字のキーボード。`chips` は押して入れる言葉。ふつうは1つだけ選ぶ。`chipsJoin`（例「・」）があればいくつでも選べ、押した順にその文字でつなぐ（もう一度押すと外す。手で書いた言葉は残す。`src/core/notes.js` の `toggleDetailChip`）） |
 | `calc` | 株立の係数、円周率、枝長/枝径の上限と表記 |
 | `noteChips` / `dbNote` | 特記の定型文と、一覧表用の言い回し。定型文の文を変えるときは前の文を `was` に残す（前に入れた行も同じ定型文として扱う） |
 | `treat` | 処置の選択肢と文のつなぎ方 |

@@ -548,4 +548,5 @@ function validateScreen(cfg, need) {
   if (cfg.gradeText != null) need(isObj(cfg.gradeText), 'gradeText の形が違います');
   if (cfg.noteChipsShow != null) need(Number.isInteger(cfg.noteChipsShow) && cfg.noteChipsShow > 0, 'noteChipsShow は正の整数にしてください');
   if (isArr(cfg.details)) cfg.details.forEach((d, i) => d?.chips != null && need(isArr(d.chips) && d.chips.every(isStr), `details[${i}].chips は文字の一覧にしてください`));
+  if (isArr(cfg.details)) cfg.details.forEach((d, i) => d?.chipsJoin != null && need(isStr(d.chipsJoin) && d.chipsJoin.trim() !== '', `details[${i}].chipsJoin はつなぐ文字（例「・」）にしてください`));
 }

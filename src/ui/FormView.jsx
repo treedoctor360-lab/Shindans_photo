@@ -2,7 +2,7 @@
 import { Fragment, useState } from 'react';
 import { branchRatioRaw, branchRatioText, girthOf, heightRatioOf } from '../core/calc.js';
 import { groupLabel, treesOfGroup } from '../core/groups.js';
-import { dbNoteOf, freeNoteLines, isChipLine, noteLines, toggleChip } from '../core/notes.js';
+import { dbNoteOf, detailChipOn, freeNoteLines, isChipLine, noteLines, toggleChip, toggleDetailChip } from '../core/notes.js';
 import { freeNotesOf, toMeasuresV2 } from '../core/noteMeasures.js';
 import { entryIssues } from '../core/entrySheet.js';
 import NoteMeasures from './NoteMeasures.jsx';
@@ -325,8 +325,8 @@ export default function FormView({ state, update, config: cfg, toast, send }) {
                     <button
                       key={w}
                       type="button"
-                      className={`chip${strongWords.includes(w) ? ' strong' : ''}${t[d.field] === w ? ' on' : ''}`}
-                      onClick={() => change((x) => ({ ...x, [d.field]: x[d.field] === w ? '' : w }))}
+                      className={`chip${strongWords.includes(w) ? ' strong' : ''}${detailChipOn(t[d.field], w, d.chipsJoin) ? ' on' : ''}`}
+                      onClick={() => change((x) => ({ ...x, [d.field]: toggleDetailChip(x[d.field], w, d.chipsJoin) }))}
                     >
                       {w}
                     </button>

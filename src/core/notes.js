@@ -44,6 +44,26 @@ export function toggleChip(str, chip) {
   return [...lines, '・' + chip.t].join('\n');
 }
 
+// 「有」のとき入れる項目（details）のボタン
+//  join（設定の chipsJoin。例「・」）がなければ、ボタンは1つだけ選ぶ（押すと入れ替え、同じものを押すと空）。
+//  join があれば、いくつでも選べる：押したボタンの言葉を join でつないだ文に足す／外す（手で書いた言葉は残す）
+const detailParts = (value, join) =>
+  String(value || '')
+    .split(join)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+export function detailChipOn(value, word, join) {
+  if (!join) return value === word;
+  return detailParts(value, join).includes(word);
+}
+
+export function toggleDetailChip(value, word, join) {
+  if (!join) return value === word ? '' : word;
+  const parts = detailParts(value, join);
+  return parts.includes(word) ? parts.filter((x) => x !== word).join(join) : [...parts, word].join(join);
+}
+
 // 定型文にない行（寸法などの自由記述）
 export const freeNoteLines = (notes, cfg) => noteLines(notes).filter((l) => !chipOfLine(l, cfg));
 
